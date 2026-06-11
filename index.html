@@ -3,15 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Waukesha P9390 Assembly Laboratory</title>
-    <!-- Tailwind CSS for modern responsive layout -->
+    <title>Waukesha P9390 Turbocharger Connections Lab</title>
+    <!-- Tailwind CSS for high-fidelity industrial dark theme -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- GSAP for incredibly smooth UI transitions and snaps -->
+    <!-- GSAP for smooth animations and transitions -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-    <!-- FontAwesome for technical industrial icons -->
+    <!-- GSAP Draggable plugin for desktop and touch drag/drop -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/Draggable.min.js"></script>
+    <!-- FontAwesome for technical symbols and indicators -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        /* Custom styles for grid, blueprints, and micro-interactions */
         .blueprint-grid {
             background-color: #0b1329;
             background-image: 
@@ -20,8 +21,12 @@
             background-size: 20px 20px;
             background-position: center;
         }
-        .radial-glow {
-            box-shadow: 0 0 30px rgba(37, 99, 235, 0.15);
+        .part-node {
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .part-node.active-part {
+            border-color: #f59e0b !important;
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
         }
         input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
@@ -33,15 +38,6 @@
             cursor: pointer;
             box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
         }
-        /* Hidden file input trick */
-        .file-upload-mask {
-            transition: all 0.2s ease;
-        }
-        .file-upload-mask:hover {
-            border-color: #2563eb;
-            background-color: rgba(37, 99, 235, 0.05);
-        }
-        /* Custom scrollbar */
         ::-webkit-scrollbar {
             width: 6px;
         }
@@ -56,382 +52,187 @@
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans flex flex-col overflow-x-hidden selection:bg-amber-500 selection:text-slate-950">
 
-    <!-- TOP HEADER BAR -->
+    <!-- HEADER PANEL -->
     <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur-md px-6 py-4 sticky top-0 z-40 flex flex-wrap justify-between items-center gap-4">
         <div class="flex items-center gap-3">
             <div class="h-10 w-10 bg-amber-500 rounded flex items-center justify-center text-slate-950 font-bold text-xl tracking-tight">
-                W
+                T
             </div>
             <div>
                 <h1 class="text-lg font-bold tracking-wide text-slate-100 flex items-center gap-2">
-                    WAUKESHA VHP P9390G/GSI/GL <span class="text-xs bg-slate-800 text-amber-500 font-semibold px-2 py-0.5 rounded border border-amber-500/30">Form 6289-2</span>
+                    WAUKESHA VHP P9390 <span class="text-xs bg-slate-800 text-amber-500 font-semibold px-2 py-0.5 rounded border border-amber-500/30">Group 27 Connections</span>
                 </h1>
-                <p class="text-xs text-slate-400">Interactive Technical Training Workshop & Assembly Guide</p>
+                <p class="text-xs text-slate-400">Turbocharger Assembly Mounting & Adapter Laboratory</p>
             </div>
         </div>
 
-        <div class="flex items-center gap-6">
-            <!-- Global Stats -->
-            <div class="hidden md:flex items-center gap-4 text-xs border-l border-slate-800 pl-4">
-                <div>
-                    <span class="text-slate-500 block">TRAINEE</span>
-                    <span class="text-slate-200 font-semibold" id="trainee-name">Talha</span>
-                </div>
-                <div>
-                    <span class="text-slate-500 block">ASSEMBLY PROGRESS</span>
-                    <span class="text-amber-500 font-bold" id="header-progress">0% Complete</span>
-                </div>
+        <div class="flex items-center gap-4">
+            <div class="text-xs border-l border-slate-800 pl-4 hidden md:block">
+                <span class="text-slate-500 block">TRAINEE</span>
+                <span class="text-slate-200 font-semibold">Talha</span>
             </div>
-            
-            <!-- Quick Configuration Toggle -->
-            <button onclick="toggleAssetModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-2 border border-slate-700 transition">
-                <i class="fa-solid fa-images text-amber-500"></i> Photopea Uploads
-            </button>
+            <!-- Interactive Switch Panel -->
+            <div class="flex bg-slate-950 p-1 rounded-lg border border-slate-800 text-xs">
+                <button onclick="setWorkspaceMode('sandbox')" id="mode-sandbox" class="px-3 py-1.5 rounded-md font-semibold bg-amber-500 text-slate-950 transition">
+                    <i class="fa-solid fa-flask mr-1"></i> Sandbox Mode
+                </button>
+                <button onclick="setWorkspaceMode('guided')" id="mode-guided" class="px-3 py-1.5 rounded-md font-semibold text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-circle-check mr-1"></i> Snap Guide
+                </button>
+            </div>
         </div>
     </header>
 
-    <!-- WORKSPACE CONTAINER -->
+    <!-- CORE INTERACTION MATRIX -->
     <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 p-6">
         
-        <!-- LEFT PANEL: 360° INSPECTION LAB & PARTS TRAY (3 cols) -->
-        <section class="lg:col-span-3 flex flex-col gap-6">
-            <!-- PART SELECTOR TRAY -->
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col gap-3">
-                <h2 class="text-xs font-bold uppercase text-slate-400 tracking-wider flex items-center justify-between">
-                    <span>Component Inventory</span>
-                    <span class="text-slate-500 text-[10px]" id="step-count">Step 1 of 3</span>
-                </h2>
+        <!-- LEFT COLUMN: CATEGORIZED COMPONENT MATRIX (3 cols) -->
+        <section class="lg:col-span-3 flex flex-col gap-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col gap-3 flex-1">
                 
-                <div class="flex flex-col gap-2">
-                    <!-- Step 1 Card: Crankshaft -->
-                    <button id="card-crankshaft" onclick="selectComponent('crankshaft')" class="w-full text-left p-3 rounded-lg border bg-slate-850 border-amber-500/40 text-slate-100 transition-all flex items-center gap-3 relative group">
-                        <div class="h-10 w-10 bg-slate-800 rounded border border-slate-700 flex items-center justify-center text-amber-500 group-hover:scale-105 transition-transform">
-                            <i class="fa-solid fa-microchip text-lg"></i>
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <span class="text-[10px] text-amber-500 font-semibold block uppercase">Step 1 • Group 11</span>
-                            <span class="font-bold text-sm block truncate">Crankshaft Assembly</span>
-                        </div>
-                        <span id="badge-crankshaft" class="text-amber-500 text-xs"><i class="fa-solid fa-circle-dot animate-pulse"></i></span>
-                    </button>
-
-                    <!-- Step 2 Card: Cylinder Head -->
-                    <button id="card-cylinder_heads" onclick="selectComponent('cylinder_heads')" class="w-full text-left p-3 rounded-lg border bg-slate-950 border-slate-850 text-slate-500 opacity-60 cursor-not-allowed transition-all flex items-center gap-3 relative group" disabled>
-                        <div class="h-10 w-10 bg-slate-900 rounded border border-slate-800 flex items-center justify-center text-slate-500">
-                            <i class="fa-solid fa-gears text-lg"></i>
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <span class="text-[10px] text-slate-500 font-semibold block uppercase">Step 2 • Group 2</span>
-                            <span class="font-bold text-sm block truncate">Cylinder Heads</span>
-                        </div>
-                        <span id="badge-cylinder_heads" class="text-slate-500 text-xs"><i class="fa-solid fa-lock"></i></span>
-                    </button>
-
-                    <!-- Step 3 Card: Turbocharger -->
-                    <button id="card-turbochargers" onclick="selectComponent('turbochargers')" class="w-full text-left p-3 rounded-lg border bg-slate-950 border-slate-850 text-slate-500 opacity-60 cursor-not-allowed transition-all flex items-center gap-3 relative group" disabled>
-                        <div class="h-10 w-10 bg-slate-900 rounded border border-slate-800 flex items-center justify-center text-slate-500">
-                            <i class="fa-solid fa-wind text-lg"></i>
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <span class="text-[10px] text-slate-500 font-semibold block uppercase">Step 3 • Group 27</span>
-                            <span class="font-bold text-sm block truncate">Twin Turbocharger</span>
-                        </div>
-                        <span id="badge-turbochargers" class="text-slate-500 text-xs"><i class="fa-solid fa-lock"></i></span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- 360° INSPECTION VIEWPORT -->
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col flex-1 gap-4 min-h-[300px]">
-                <h2 class="text-xs font-bold uppercase text-slate-400 tracking-wider flex items-center gap-2">
-                    <i class="fa-solid fa-circle-notch text-amber-500"></i> Interactive Inspector
-                </h2>
-
-                <div class="flex-1 relative bg-slate-950 rounded-lg border border-slate-800 flex items-center justify-center overflow-hidden group">
-                    <!-- Rotation Display Backdrop -->
-                    <div class="absolute inset-0 blueprint-grid opacity-20"></div>
+                <!-- Search bar & stats -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                        <h2 class="text-xs font-bold uppercase text-slate-400 tracking-wider flex items-center gap-2">
+                            <i class="fa-solid fa-boxes-stacked text-amber-500"></i> Parts Database
+                        </h2>
+                        <span id="toolbox-count" class="text-[10px] text-slate-500 font-mono">20 Components</span>
+                    </div>
                     
-                    <div class="absolute top-2 left-2 text-[10px] text-slate-500 font-mono" id="inspection-angle">ANGLE: 0°</div>
-                    <div class="absolute top-2 right-2 text-[10px] text-amber-500 font-mono flex items-center gap-1">
-                        <span class="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse"></span> INSPECTING
-                    </div>
-
-                    <!-- Inspected Part Asset (Flat representation that can spin dynamically) -->
-                    <div id="inspector-asset-container" class="w-48 h-48 flex items-center justify-center transition-transform duration-75 relative z-10" style="transform: rotate(0deg);">
-                        <svg id="inspector-svg" class="w-full h-full max-w-[85%] max-h-[85%] text-amber-500" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5">
-                            <!-- Dynamically Drawn in JS based on active component -->
-                        </svg>
-                    </div>
-
-                    <!-- Drag Overlay Instructions -->
-                    <div class="absolute bottom-2 inset-x-0 text-center pointer-events-none">
-                        <p class="text-[10px] text-slate-400 bg-slate-900/85 px-3 py-1 rounded-full inline-block border border-slate-800">
-                            <i class="fa-solid fa-arrows-left-right text-amber-500 mr-1"></i> Drag horizontally to spin part
-                        </p>
+                    <!-- Real-time search filter input -->
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-500 text-xs">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </span>
+                        <input type="text" id="search-parts" oninput="filterPartsList()" placeholder="Search components..." class="w-full bg-slate-950 border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-500/50">
                     </div>
                 </div>
 
-                <!-- Rotation slider alternative -->
-                <div class="flex items-center gap-3">
-                    <span class="text-xs text-slate-500">0°</span>
-                    <input type="range" id="inspector-rotate-slider" min="0" max="360" value="0" class="flex-1 h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer">
-                    <span class="text-xs text-slate-500">360°</span>
+                <!-- Categorized list -->
+                <div class="flex-1 overflow-y-auto space-y-4 pr-1 max-h-[55vh] lg:max-h-[550px]" id="toolbox-deck">
+                    <!-- Categories will be filled dynamically inside JS -->
                 </div>
 
-                <!-- Live Technical Specifications Sheet -->
-                <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 text-xs">
-                    <div class="flex justify-between border-b border-slate-900 pb-1 mb-1">
-                        <span class="text-slate-500">Part Number:</span>
-                        <span id="spec-part-no" class="font-mono text-amber-500 font-semibold">-</span>
-                    </div>
-                    <div class="flex justify-between border-b border-slate-900 pb-1 mb-1">
-                        <span class="text-slate-500">Section Ref:</span>
-                        <span id="spec-section" class="font-mono text-slate-300">-</span>
-                    </div>
-                    <div class="flex justify-between border-b border-slate-900 pb-1 mb-1">
-                        <span class="text-slate-500">Mount Target:</span>
-                        <span id="spec-mount" class="text-slate-300">-</span>
-                    </div>
-                    <div class="mt-2 text-[11px] text-slate-400 italic leading-relaxed" id="spec-description">
-                        Select a component to begin the educational breakdown.
-                    </div>
+                <!-- Quick utilities -->
+                <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800">
+                    <button onclick="resetSandboxWorkspace()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 rounded-lg text-xs tracking-wider uppercase border border-slate-700 transition flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-arrow-rotate-left text-amber-500"></i> Scatter
+                    </button>
+                    <button onclick="autoSnapAll()" class="bg-amber-500/15 hover:bg-amber-500 hover:text-slate-950 text-amber-500 font-bold py-2 rounded-lg text-xs tracking-wider uppercase border border-amber-500/30 transition flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Align Stack
+                    </button>
                 </div>
             </div>
         </section>
 
-        <!-- CENTER PANEL: INTERACTIVE BLUEPRINT WORKSPACE (6 cols) -->
+        <!-- CENTER COLUMN: INDUSTRIAL BLUEPRINT GRAPHICS (6 cols) -->
         <section class="lg:col-span-6 flex flex-col gap-4">
-            <!-- Canvas Area -->
-            <div class="bg-slate-900 border border-slate-800 rounded-xl flex-1 flex flex-col overflow-hidden min-h-[450px] relative">
-                <!-- Workspace Status Ribbon -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl flex-1 flex flex-col overflow-hidden min-h-[550px] relative">
+                
+                <!-- Status bar ribbon -->
                 <div class="bg-slate-950/80 px-4 py-2.5 border-b border-slate-850 flex justify-between items-center text-xs">
                     <span class="flex items-center gap-2 font-semibold">
-                        <span id="mount-status-dot" class="h-2 w-2 rounded-full bg-blue-500"></span>
-                        Status: <span id="mount-status-text" class="text-blue-400">Positioning Base Assembly</span>
+                        <span class="h-2 w-2 rounded-full bg-amber-500 animate-pulse" id="status-dot"></span>
+                        <span id="status-text" class="text-amber-400">Sandbox Playground: Drag and inspect components</span>
                     </span>
-                    <span class="text-[10px] text-slate-400 bg-slate-850 px-2 py-0.5 rounded border border-slate-800">
-                        Workspace Grid: 1.0x Scale
+                    <span class="text-[10px] text-slate-500 bg-slate-900 px-2 py-0.5 rounded border border-slate-800" id="assets-status-banner">
+                        Detecting assets folder...
                     </span>
                 </div>
 
-                <!-- Main Blueprint Grid Area -->
-                <div id="assembly-workspace" class="flex-1 blueprint-grid relative flex items-center justify-center p-4 overflow-hidden select-none">
+                <!-- Main Arena Canvas -->
+                <div id="blueprint-canvas" class="flex-1 blueprint-grid relative overflow-hidden flex items-center justify-center select-none">
                     
-                    <!-- SVG Particles canvas for success celebrations -->
-                    <canvas id="particle-canvas" class="absolute inset-0 pointer-events-none z-35"></canvas>
+                    <!-- Celebrations Canvas -->
+                    <canvas id="particle-canvas" class="absolute inset-0 pointer-events-none z-30"></canvas>
 
-                    <!-- Bare Engine Base (Static Backdrop) -->
-                    <div id="engine-block-canvas" class="w-[85%] h-[85%] max-w-[500px] max-h-[400px] flex items-center justify-center opacity-40 transition-opacity duration-500 pointer-events-none relative z-10">
-                        <svg class="w-full h-full text-blue-500/50" viewBox="0 0 200 160" fill="none" stroke="currentColor" stroke-width="1.2">
-                            <!-- Engine Block Base Shape -->
-                            <path d="M40,120 L40,60 L70,30 L130,30 L160,60 L160,120 L130,140 L70,140 Z" stroke-dasharray="3,3" />
-                            <circle cx="100" cy="90" r="32" stroke-dasharray="2,2" />
-                            <!-- V-Bank cylinders outline -->
-                            <path d="M60,40 L85,90 M140,40 L115,90" stroke-dasharray="2,2" />
-                            <!-- Crankshaft mounting caps -->
-                            <rect x="85" y="80" width="30" height="20" rx="3" stroke-dasharray="2,2" />
-                            <text x="100" y="115" fill="currentColor" font-size="6" text-anchor="middle" letter-spacing="0.5" stroke="none">VHP P9390 HOUSING</text>
+                    <!-- Technical Background Reference Outline -->
+                    <div id="blueprint-guide-layer" class="absolute inset-0 flex items-center justify-center opacity-10 pointer-events-none transition-opacity duration-300">
+                        <svg class="w-[85%] h-[85%] text-blue-400" viewBox="0 0 400 300" fill="none" stroke="currentColor" stroke-width="1.2">
+                            <!-- Outlines of centerline and manifolds -->
+                            <line x1="200" y1="20" x2="200" y2="280" stroke-dasharray="3,3" />
+                            <circle cx="200" cy="150" r="60" stroke-dasharray="2,2" />
+                            <rect x="140" y="90" width="120" height="120" rx="10" stroke-dasharray="3,3" />
+                            <text x="200" y="240" fill="currentColor" font-size="8" text-anchor="middle" letter-spacing="1">TURBO MOUNTING CENTERLINE</text>
                         </svg>
                     </div>
 
-                    <!-- ASSEMBLED LAYERS CONTAINER (Where parts live once snapped) -->
-                    <div class="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
-                        <div class="w-[85%] h-[85%] max-w-[500px] max-h-[400px] relative">
-                            <!-- Crankshaft snapped state -->
-                            <div id="snapped-crankshaft" class="absolute inset-0 hidden">
-                                <svg class="w-full h-full text-emerald-500" viewBox="0 0 200 160" fill="none" stroke="currentColor" stroke-width="1.5">
-                                    <!-- Rotatable assembled crankshaft -->
-                                    <g id="snapped-crankshaft-g" class="origin-center" style="transform: translate(100px, 90px) rotate(0deg) translate(-100px, -90px);">
-                                        <rect x="45" y="85" width="110" height="10" rx="4" />
-                                        <circle cx="100" cy="90" r="16" />
-                                        <!-- Counterweights -->
-                                        <path d="M60,75 L70,75 L70,105 L60,105 Z M130,75 L140,75 L140,105 L130,105 Z" fill="currentColor" fill-opacity="0.1" />
-                                    </g>
-                                </svg>
-                            </div>
-
-                            <!-- Cylinder heads snapped state -->
-                            <div id="snapped-cylinder_heads" class="absolute inset-0 hidden">
-                                <svg class="w-full h-full text-emerald-500" viewBox="0 0 200 160" fill="none" stroke="currentColor" stroke-width="1.5">
-                                    <!-- Left Bank Head -->
-                                    <g class="origin-center">
-                                        <rect x="45" y="25" width="50" height="15" rx="2" transform="rotate(-30 45 25)" />
-                                        <!-- Valve structures inside left head -->
-                                        <path d="M48,15 L58,32 M62,7 L72,24" stroke-width="1" />
-                                    </g>
-                                    <!-- Right Bank Head -->
-                                    <g class="origin-center">
-                                        <rect x="110" y="0" width="50" height="15" rx="2" transform="rotate(30 110 0)" />
-                                        <!-- Valve structures inside right head -->
-                                        <path d="M148,24 L138,41 M134,16 L124,33" stroke-width="1" />
-                                    </g>
-                                </svg>
-                            </div>
-
-                            <!-- Turbochargers snapped state -->
-                            <div id="snapped-turbochargers" class="absolute inset-0 hidden">
-                                <svg class="w-full h-full text-emerald-500" viewBox="0 0 200 160" fill="none" stroke="currentColor" stroke-width="1.5">
-                                    <!-- Dual turbochargers assembly sitting on top intake manifolds -->
-                                    <g class="origin-center">
-                                        <!-- Left Turbo -->
-                                        <circle cx="80" cy="18" r="10" />
-                                        <circle cx="80" cy="18" r="5" fill="currentColor" fill-opacity="0.2" />
-                                        <path d="M70,18 L80,5" />
-                                        <!-- Right Turbo -->
-                                        <circle cx="120" cy="18" r="10" />
-                                        <circle cx="120" cy="18" r="5" fill="currentColor" fill-opacity="0.2" />
-                                        <path d="M130,18 L120,5" />
-                                        <!-- Cross Duct connection -->
-                                        <path d="M80,18 L120,18" stroke-width="2" />
-                                    </g>
-                                </svg>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- ACTIVE DRAGGABLE PORTAL (The parts floating that user places) -->
-                    <div id="draggable-part" class="absolute w-36 h-36 flex items-center justify-center cursor-grab active:cursor-grabbing z-30 touch-none select-none drop-shadow-2xl">
-                        <!-- Custom content will load inside this wrapper dynamically -->
-                        <div id="draggable-content" class="w-full h-full flex items-center justify-center origin-center" style="transform: rotate(0deg);">
-                            <svg id="draggable-svg" class="w-full h-full text-amber-500" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5">
-                                <!-- Initial component outline -->
-                            </svg>
-                        </div>
-                    </div>
-
-                    <!-- Blue ghost targets pointing where components should go -->
-                    <div id="ghost-target" class="absolute w-44 h-44 rounded-full border-2 border-dashed border-blue-500/40 bg-blue-500/5 flex items-center justify-center pointer-events-none animate-pulse z-15">
-                        <span class="text-[9px] text-blue-400 uppercase font-bold tracking-wider" id="target-label">Align Crankshaft Here</span>
-                    </div>
-
-                    <!-- Torque Wrench Overlay Element (Spawns on completed snaps) -->
-                    <div id="torque-overlay" class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center z-45 hidden">
-                        <div class="bg-slate-900 border border-amber-500 p-6 rounded-xl max-w-sm text-center shadow-2xl flex flex-col items-center gap-4">
-                            <div class="h-12 w-12 rounded-full bg-amber-500/10 border border-amber-500 flex items-center justify-center text-amber-500 text-lg animate-bounce">
-                                <i class="fa-solid fa-wrench"></i>
-                            </div>
-                            <div>
-                                <h3 class="font-bold text-amber-500 text-sm tracking-wider uppercase">Torque Specification Required</h3>
-                                <p class="text-xs text-slate-300 mt-1 leading-relaxed">
-                                    The <span id="torque-part-name" class="font-semibold text-white">Component</span> is aligned. You must tighten the mounting fasteners using the digital wrench.
-                                </p>
-                            </div>
-
-                            <!-- Digital Dial Display -->
-                            <div class="bg-slate-950 px-6 py-3 rounded-lg border border-slate-800 w-full">
-                                <span class="text-[10px] text-slate-500 block uppercase font-semibold">Current Tension</span>
-                                <span id="torque-numerical-display" class="font-mono text-2xl font-extrabold text-amber-500">0 N·m</span>
-                                <span id="torque-spec-reference" class="text-[10px] text-slate-400 block mt-1">Target Spec: 610 N·m</span>
-                            </div>
-
-                            <!-- Torque interactive drag button -->
-                            <div class="w-full bg-slate-950 p-4 rounded-lg border border-slate-800 flex flex-col gap-2">
-                                <div class="flex justify-between text-[10px] text-slate-500">
-                                    <span>LOOSE</span>
-                                    <span>TIGHT</span>
-                                </div>
-                                <input type="range" id="torque-slider" min="0" max="610" value="0" class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer">
-                            </div>
-
-                            <button onclick="applyTorqueForce()" id="torque-btn-confirm" class="w-full bg-amber-500 text-slate-950 font-bold py-2.5 rounded-lg text-xs hover:bg-amber-400 active:translate-y-0.5 transition" disabled>
-                                Align & Torque Bolt Group
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Completed Workshop Screen -->
-                    <div id="success-screen" class="absolute inset-0 bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-center z-50 hidden p-6 text-center">
-                        <div class="h-16 w-16 bg-emerald-500 rounded-full flex items-center justify-center text-slate-950 text-2xl shadow-xl shadow-emerald-500/20 mb-4 animate-scale">
-                            <i class="fa-solid fa-check-double"></i>
-                        </div>
-                        <h3 class="text-2xl font-extrabold text-emerald-400 tracking-wide">ASSEMBLY SUCCESSFUL</h3>
-                        <p class="text-sm text-slate-300 max-w-md mt-2 leading-relaxed">
-                            Excellent work, <span class="font-bold text-white">Talha</span>! You have successfully completed the 3-step interactive assembly for the Waukesha VHP P9390 gas engine configuration.
-                        </p>
-                        
-                        <div class="grid grid-cols-3 gap-3 w-full max-w-sm mt-6 text-left">
-                            <div class="bg-slate-900 p-2.5 rounded border border-slate-800 text-center">
-                                <span class="text-[10px] text-slate-500 block">CRANKSHAFT</span>
-                                <span class="text-xs text-emerald-400 font-semibold font-mono">100% SPEC</span>
-                            </div>
-                            <div class="bg-slate-900 p-2.5 rounded border border-slate-800 text-center">
-                                <span class="text-[10px] text-slate-500 block">CYLINDER HEADS</span>
-                                <span class="text-xs text-emerald-400 font-semibold font-mono">100% SPEC</span>
-                            </div>
-                            <div class="bg-slate-900 p-2.5 rounded border border-slate-800 text-center">
-                                <span class="text-[10px] text-slate-500 block">TURBOCHARGER</span>
-                                <span class="text-xs text-emerald-400 font-semibold font-mono">100% SPEC</span>
-                            </div>
-                        </div>
-
-                        <button onclick="restartWorkshop()" class="mt-8 bg-slate-800 hover:bg-slate-700 text-white font-bold px-6 py-2.5 rounded-lg text-xs tracking-wider uppercase border border-slate-700 transition">
-                            <i class="fa-solid fa-arrow-rotate-left mr-2"></i> Restart Training Lab
-                        </button>
+                    <!-- Sandbox elements wrapper (Dragging node container) -->
+                    <div id="sandbox-elements-wrapper" class="absolute inset-0">
+                        <!-- 20 Drag nodes loaded dynamically in JS -->
                     </div>
 
                 </div>
 
-                <!-- Footer Instructions Help panel -->
+                <!-- Footer advisory pane -->
                 <div class="bg-slate-950 px-4 py-3 border-t border-slate-850 flex items-center justify-between text-xs">
-                    <span class="text-slate-400" id="instruction-hint">
-                        <i class="fa-solid fa-hand-pointer text-amber-500 mr-2"></i> Drag the component on top of the highlighted target zone.
+                    <span class="text-slate-400">
+                        <i class="fa-solid fa-arrows-up-down-left-right text-amber-500 mr-2"></i> Drag pieces freely. Tap or click on any piece to open the inspector.
                     </span>
-                    <button onclick="autoAssembleCurrentStep()" class="text-[10px] bg-slate-900 text-slate-400 hover:text-white border border-slate-800 hover:border-slate-700 px-2.5 py-1 rounded transition">
-                        <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Auto-Snap
-                    </button>
+                    <span class="font-mono text-[10px] text-slate-500" id="integrity-badge">Verifying assets...</span>
                 </div>
             </div>
         </section>
 
-        <!-- RIGHT PANEL: WORKSHOP LOG & CURRICULUM (3 cols) -->
+        <!-- RIGHT COLUMN: METADATA & INSPECTION LABORATORY (3 cols) -->
         <section class="lg:col-span-3 flex flex-col gap-6">
-            <!-- ENGINE SPECIFICATION CARD -->
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col gap-4">
+            <!-- PART INSPECTOR UNIT -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col gap-4 min-h-[260px]">
                 <h2 class="text-xs font-bold uppercase text-slate-400 tracking-wider flex items-center gap-2">
-                    <i class="fa-solid fa-circle-info text-amber-500"></i> Engine Information
+                    <i class="fa-solid fa-magnifying-glass-chart text-amber-500"></i> Part Inspector
                 </h2>
-                
-                <div class="space-y-3">
-                    <div class="bg-slate-950 p-3 rounded border border-slate-800">
-                        <span class="text-[9px] text-slate-500 uppercase block font-mono">Build Model Configuration</span>
-                        <span class="text-sm font-bold text-slate-200">VHP P9390GSI Configuration</span>
-                        <p class="text-[10px] text-slate-400 mt-1">Turbocharged and intercooled 16-cylinder engine designed for gas production pipelines.</p>
+
+                <div id="inspector-empty-state" class="flex-1 flex flex-col items-center justify-center text-center p-4">
+                    <i class="fa-solid fa-hand-pointer text-slate-600 text-2xl mb-2"></i>
+                    <p class="text-xs text-slate-400">Select any component on the board to view catalog references and rotate it.</p>
+                </div>
+
+                <!-- Active Inspector HUD -->
+                <div id="inspector-active-panel" class="hidden flex-col gap-3">
+                    <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 flex items-center justify-between">
+                        <div>
+                            <span id="inspect-category" class="text-[9px] text-amber-500 uppercase font-bold block">Part Category</span>
+                            <span id="inspect-title" class="text-sm font-bold text-slate-100">Component Name</span>
+                        </div>
+                        <span id="inspect-badge" class="h-2.5 w-2.5 rounded-full bg-blue-500"></span>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-2 text-xs">
-                        <div class="bg-slate-950 p-2 rounded border border-slate-800">
-                            <span class="text-[9px] text-slate-500 block">BORE & STROKE</span>
-                            <span class="font-mono text-slate-300 font-semibold">9.375" x 8.5"</span>
+                    <!-- Rotation transformation slider -->
+                    <div class="space-y-2 bg-slate-950 p-3 rounded-lg border border-slate-800">
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="text-slate-400">Rotational Angle:</span>
+                            <span id="inspect-angle-txt" class="font-mono font-bold text-amber-500">0°</span>
                         </div>
-                        <div class="bg-slate-950 p-2 rounded border border-slate-800">
-                            <span class="text-[9px] text-slate-500 block">DISPLACEMENT</span>
-                            <span class="font-mono text-slate-300 font-semibold">9388 cu. in.</span>
+                        <input type="range" id="inspect-angle-slider" min="0" max="360" value="0" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <!-- Scale factor slider -->
+                    <div class="space-y-2 bg-slate-950 p-3 rounded-lg border border-slate-800">
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="text-slate-400">Visual Scale:</span>
+                            <span id="inspect-scale-txt" class="font-mono font-bold text-amber-500">100%</span>
                         </div>
+                        <input type="range" id="inspect-scale-slider" min="50" max="150" value="100" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <!-- Details description box -->
+                    <div class="text-[11px] text-slate-400 leading-relaxed italic border-t border-slate-800 pt-3" id="inspect-desc">
+                        Component specification details from catalog.
                     </div>
                 </div>
             </div>
 
-            <!-- INTERACTIVE TRAINING WORKSHOP LOG -->
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col flex-1 gap-3">
+            <!-- HARDWARE LOGGING MATRIX -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col flex-1 gap-3 max-h-[300px]">
                 <h2 class="text-xs font-bold uppercase text-slate-400 tracking-wider flex items-center justify-between">
-                    <span>Assembly Logs & Spec</span>
+                    <span>Assembly Logs & Tips</span>
                     <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
                 </h2>
 
-                <div class="flex-1 overflow-y-auto max-h-[280px] pr-1 space-y-2.5 text-xs text-slate-300" id="workshop-log">
-                    <!-- Dynamic assembly notes populate here -->
+                <div class="flex-1 overflow-y-auto space-y-2 pr-1 text-xs text-slate-300" id="workshop-log">
                     <div class="bg-slate-950/60 p-2.5 rounded border border-slate-850">
-                        <span class="text-slate-500 text-[9px] block">11:36 PM • EVENT LOG</span>
-                        <span class="text-blue-400 font-semibold">Lab Session Initiated.</span> Welcome trainee Talha. Complete Step 1: Crankshaft Assembly.
-                    </div>
-                </div>
-
-                <!-- Custom Notification alert tray -->
-                <div id="toast-message" class="bg-blue-900/30 border border-blue-500/50 p-3 rounded-lg flex items-start gap-2.5 text-xs text-blue-300 transition-opacity duration-300">
-                    <i class="fa-solid fa-circle-exclamation text-blue-400 mt-0.5"></i>
-                    <div>
-                        <span class="font-bold block">Inspection Tip</span>
-                        Rotate components to check structural components before moving them to the base engine housing block.
+                        <span class="text-slate-500 text-[9px] block">SYSTEM HUD</span>
+                        Welcome Talha. Switch to Snap Guide to test the precise stacking locations for the adapters and gaskets!
                     </div>
                 </div>
             </div>
@@ -439,655 +240,602 @@
 
     </main>
 
-    <!-- FLOATING ASSET CONFIGURATION PANEL (MODAL) -->
-    <div id="asset-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md flex items-center justify-center z-50 hidden p-6">
-        <div class="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-xl shadow-2xl overflow-hidden flex flex-col">
-            <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center">
-                <h2 class="font-bold text-slate-100 flex items-center gap-2">
-                    <i class="fa-solid fa-folder-open text-amber-500"></i> Photopea Custom Asset Loader
-                </h2>
-                <button onclick="toggleAssetModal()" class="text-slate-400 hover:text-white transition">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
-            
-            <div class="p-6 flex-1 flex flex-col gap-4 overflow-y-auto max-h-[70vh]">
-                <p class="text-xs text-slate-300 leading-relaxed">
-                    By default, this training module uses our clean blueprint-style vectors. If you used <strong>Photopea</strong> to extract transparent PNG sprites for the <strong>Crankshaft, Cylinder Heads, and Turbocharger</strong>, upload them here to populate them in real-time inside the workspace!
-                </p>
-
-                <!-- Part configuration list -->
-                <div class="space-y-3.5">
-                    <!-- Upload Row 1: Crankshaft -->
-                    <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 flex flex-col gap-2">
-                        <div class="flex justify-between items-center text-xs">
-                            <span class="font-semibold text-slate-200">Crankshaft (Group 11) PNG</span>
-                            <span id="label-status-crankshaft" class="text-[10px] text-slate-500 font-mono">Default Vector Active</span>
-                        </div>
-                        <label class="file-upload-mask border border-dashed border-slate-700 rounded-md p-3 text-center cursor-pointer block">
-                            <input type="file" accept="image/png" onchange="loadCustomAsset(event, 'crankshaft')" class="hidden">
-                            <span class="text-[11px] text-slate-400 block"><i class="fa-solid fa-cloud-arrow-up text-amber-500 mr-1.5"></i> Select PNG Sprite</span>
-                        </label>
-                    </div>
-
-                    <!-- Upload Row 2: Cylinder Heads -->
-                    <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 flex flex-col gap-2">
-                        <div class="flex justify-between items-center text-xs">
-                            <span class="font-semibold text-slate-200">Cylinder Head (Group 2) PNG</span>
-                            <span id="label-status-cylinder_heads" class="text-[10px] text-slate-500 font-mono">Default Vector Active</span>
-                        </div>
-                        <label class="file-upload-mask border border-dashed border-slate-700 rounded-md p-3 text-center cursor-pointer block">
-                            <input type="file" accept="image/png" onchange="loadCustomAsset(event, 'cylinder_heads')" class="hidden">
-                            <span class="text-[11px] text-slate-400 block"><i class="fa-solid fa-cloud-arrow-up text-amber-500 mr-1.5"></i> Select PNG Sprite</span>
-                        </label>
-                    </div>
-
-                    <!-- Upload Row 3: Turbocharger -->
-                    <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 flex flex-col gap-2">
-                        <div class="flex justify-between items-center text-xs">
-                            <span class="font-semibold text-slate-200">Turbocharger (Group 27) PNG</span>
-                            <span id="label-status-turbochargers" class="text-[10px] text-slate-500 font-mono">Default Vector Active</span>
-                        </div>
-                        <label class="file-upload-mask border border-dashed border-slate-700 rounded-md p-3 text-center cursor-pointer block">
-                            <input type="file" accept="image/png" onchange="loadCustomAsset(event, 'turbochargers')" class="hidden">
-                            <span class="text-[11px] text-slate-400 block"><i class="fa-solid fa-cloud-arrow-up text-amber-500 mr-1.5"></i> Select PNG Sprite</span>
-                        </label>
-                    </div>
-                </div>
-            </div>
-
-            <div class="px-6 py-4 border-t border-slate-800 bg-slate-950 flex justify-end">
-                <button onclick="toggleAssetModal()" class="bg-amber-500 text-slate-950 font-bold px-5 py-2 rounded text-xs hover:bg-amber-400 active:translate-y-0.5 transition">
-                    Apply Assets & Return
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- CORE INTERACTION JAVASCRIPT LOGIC -->
+    <!-- CORE SCRIPTS -->
     <script>
-        // Custom asset URLs (User uploaded or generated default SVGs)
+        // Exact filename mappings matching Talha's directory files perfectly
         const customAssets = {
-            crankshaft: null,
-            cylinder_heads: null,
-            turbochargers: null
+            adapter_discharge: 'assets/ADAPTER, Compressor Discharge.png',
+            adapter_mounting: 'assets/ADAPTER, Turbo Mounting.png',
+            capscrew_3_8: 'assets/CAPSCREW, Hex Head, 3_8″--16 x 1-3_4″.png',
+            capscrew_5_8: 'assets/CAPSCREW, Hex Head, 5_8″--11 x 3″.png',
+            clamp_hose: 'assets/CLAMP, Hose.png',
+            connection_hose: 'assets/CONNECTION, Hose, 5″ x4″.png',
+            elbow_discharge: 'assets/ELBOW, Compressor Discharge.png',
+            flange_inlet: 'assets/FLANGE, Inlet.png',
+            gasket_adapter: 'assets/GASKET, Adapter.png',
+            gasket_inlet: 'assets/GASKET, Inlet Flange.png',
+            gasket_mounting_adapter: 'assets/GASKET, Turbo Mounting Adapter.png',
+            gasket_mounting: 'assets/GASKET, Turbo Mounting.png',
+            nut_3_8: 'assets/NUT, Hex, 3_8″ x 16.png',
+            nut_jam_5_8: 'assets/NUT, Hex, Jam, 5_8″--11.png',
+            nut_lock_3_8: 'assets/NUT, Lock, 3_8″--24.png',
+            nut_thin_5_8: 'assets/NUT,Thin Hex, 5_8″--11.png',
+            stud_5_8: 'assets/STUD, 5_8″--18 x 2--1_2″.png',
+            stud: 'assets/STUD.png',
+            washer_lock_3_8: 'assets/WASHER, Lock, 3_8″.png',
+            washer_plain_3_8: 'assets/WASHER, Plain, 3_8″.png'
         };
 
-        // Complete Waukesha data recipe
-        const recipe = {
-            crankshaft: {
-                id: 'crankshaft',
-                name: "Crankshaft Assembly",
-                partNo: "1699013 G",
-                group: "Group 11",
-                section: "011.00",
-                specRef: "Main Bearing Caps Tightness",
-                torqueTarget: 320, // N·m (educational step)
-                targetX: 0,  // Offset relative to core layout
-                targetY: 20, 
-                desc: "Waukesha V16 counterweighted crankshaft. Precision oil supply paths deliver steady lubricants directly to big end rod bearings.",
-                vectorDraw: `
-                    <rect x="15" y="45" width="70" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.5" />
-                    <circle cx="50" cy="50" r="12" fill="none" stroke="currentColor" stroke-width="1.5" />
-                    <path d="M25,35 L35,35 L35,65 L25,65 Z M65,35 L75,35 L75,65 L65,65 Z" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="1.5"/>
-                    <circle cx="50" cy="50" r="3" fill="currentColor" />
-                `
+        const activeAssets = {};
+        Object.keys(customAssets).forEach(key => activeAssets[key] = false);
+
+        // All 20 structural components with catalog descriptions, colors, and layout configurations
+        const parts = [
+            {
+                id: 'adapter_mounting',
+                name: 'Adapter, Turbo Mounting',
+                category: 'Manifolds & Adapters',
+                desc: 'Catalog Item: Connects the heavy turbine scroll deck directly onto exhaust manifolds. Cast block structure.',
+                stackX: 0, stackY: 80, width: 120, height: 75,
+                vectorColor: '#f59e0b',
+                vectorDraw: `<rect x="10" y="10" width="80" height="60" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="30" cy="40" r="6"/><circle cx="70" cy="40" r="6"/>`
             },
-            cylinder_heads: {
-                id: 'cylinder_heads',
-                name: "Cylinder Head Block",
-                partNo: "955204 M",
-                group: "Group 2",
-                section: "002.10",
-                specRef: "Cylinder Head Stud Bolts",
-                torqueTarget: 610, // N·m (educational step)
-                targetX: 0,
-                targetY: -40,
-                desc: "Includes heavy cast-iron cylinder deck housing. Features 30° Intake valves and 20° Exhaust valves layout matching Waukesha VHP standards.",
-                vectorDraw: `
-                    <!-- Left Head Cover -->
-                    <rect x="15" y="20" width="30" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" transform="rotate(-30 15 20)"/>
-                    <!-- Right Head Cover -->
-                    <rect x="55" y="5" width="30" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" transform="rotate(30 55 5)"/>
-                    <path d="M40,30 L60,30 M50,30 L50,15" stroke="currentColor" stroke-dasharray="2,2"/>
-                `
+            {
+                id: 'adapter_discharge',
+                name: 'Adapter, Compressor Discharge',
+                category: 'Manifolds & Adapters',
+                desc: 'Catalog Item: Aligns intake air discharge pipeline from the compressor cold side into the induction system.',
+                stackX: -80, stackY: -60, width: 95, height: 75,
+                vectorColor: '#f59e0b',
+                vectorDraw: `<path d="M10,60 L90,60 L70,10 L30,10 Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="50" cy="35" r="8"/>`
             },
-            turbochargers: {
-                id: 'turbochargers',
-                name: "Twin Turbochargers",
-                partNo: "1689693 B",
-                group: "Group 27",
-                section: "027.00",
-                specRef: "Exhaust Manifold Mounting Studs",
-                torqueTarget: 140, // N·m (educational step)
-                targetX: 0,
-                targetY: -110,
-                desc: "High-pressure exhaust turbochargers. Integrates standard wastegate control connections to monitor and govern overall cylinder boost pressures.",
-                vectorDraw: `
-                    <!-- Turbine casing 1 -->
-                    <circle cx="35" cy="40" r="10" fill="none" stroke="currentColor" stroke-width="1.5" />
-                    <circle cx="35" cy="40" r="4" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="1.5" />
-                    <!-- Turbine casing 2 -->
-                    <circle cx="65" cy="40" r="10" fill="none" stroke="currentColor" stroke-width="1.5" />
-                    <circle cx="65" cy="40" r="4" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="1.5" />
-                    <path d="M35,40 L65,40" stroke="currentColor" stroke-width="2"/>
-                    <path d="M45,30 L55,30 M50,30 L50,45" stroke="currentColor" stroke-width="1" stroke-dasharray="2,2"/>
-                `
+            {
+                id: 'elbow_discharge',
+                name: 'Elbow, Compressor Discharge',
+                category: 'Manifolds & Adapters',
+                desc: 'Catalog Item: Curved 90-degree intake tube guiding high-density compressed air flow downward.',
+                stackX: -80, stackY: 10, width: 85, height: 85,
+                vectorColor: '#f59e0b',
+                vectorDraw: `<path d="M15,15 C55,15 70,30 70,70 L50,70 C50,45 40,35 15,35 Z" fill="none" stroke="currentColor" stroke-width="2"/>`
+            },
+            {
+                id: 'flange_inlet',
+                name: 'Flange, Inlet',
+                category: 'Manifolds & Adapters',
+                desc: 'Catalog Item: Circular inlet transition flange which interfaces with outer air delivery lines.',
+                stackX: 80, stackY: -40, width: 80, height: 80,
+                vectorColor: '#f59e0b',
+                vectorDraw: `<circle cx="50" cy="50" r="35" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="50" cy="50" r="15"/>`
+            },
+            {
+                id: 'connection_hose',
+                name: 'Connection, Hose, 5″ x 4″',
+                category: 'Gaskets & Connections',
+                desc: 'Catalog Item: Reinforced cylindrical heavy hose coupling joining intake ports together.',
+                stackX: 80, stackY: 40, width: 90, height: 60,
+                vectorColor: '#10b981',
+                vectorDraw: `<rect x="15" y="10" width="60" height="40" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><line x1="15" y1="20" x2="75" y2="20"/><line x1="15" y1="30" x2="75" y2="30"/>`
+            },
+            {
+                id: 'clamp_hose',
+                name: 'Clamp, Hose',
+                category: 'Gaskets & Connections',
+                desc: 'Catalog Item: Strong band clamp loop ensuring an airtight coupling seal under boost pressures.',
+                stackX: 80, stackY: 100, width: 75, height: 50,
+                vectorColor: '#10b981',
+                vectorDraw: `<circle cx="50" cy="50" r="20" fill="none" stroke="currentColor" stroke-width="2"/><rect x="68" y="40" width="8" height="12" rx="1" fill="currentColor"/>`
+            },
+            {
+                id: 'gasket_mounting_adapter',
+                name: 'Gasket, Turbo Mounting Adapter',
+                category: 'Gaskets & Connections',
+                desc: 'Catalog Item: Multi-port temperature resistant joint seal preventing exhaust manifold leaks.',
+                stackX: 0, stackY: 130, width: 110, height: 45,
+                vectorColor: '#10b981',
+                vectorDraw: `<rect x="10" y="10" width="90" height="25" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2,2"/>`
+            },
+            {
+                id: 'gasket_mounting',
+                name: 'Gasket, Turbo Mounting',
+                category: 'Gaskets & Connections',
+                desc: 'Catalog Item: Fits flat beneath the turbine foot deck to provide an interface seal.',
+                stackX: 0, stackY: 30, width: 95, height: 40,
+                vectorColor: '#10b981',
+                vectorDraw: `<rect x="15" y="12" width="65" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2,2"/>`
+            },
+            {
+                id: 'gasket_adapter',
+                name: 'Gasket, Adapter',
+                category: 'Gaskets & Connections',
+                desc: 'Catalog Item: Sealing gasket interfacing compressor discharge adapters with induction piping.',
+                stackX: -80, stackY: -110, width: 85, height: 40,
+                vectorColor: '#10b981',
+                vectorDraw: `<ellipse cx="50" cy="50" rx="35" ry="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2,2"/>`
+            },
+            {
+                id: 'gasket_inlet',
+                name: 'Gasket, Inlet Flange',
+                category: 'Gaskets & Connections',
+                desc: 'Catalog Item: High-density graphite gasket sealing the air intake flange.',
+                stackX: 80, stackY: -95, width: 80, height: 40,
+                vectorColor: '#10b981',
+                vectorDraw: `<ellipse cx="50" cy="50" rx="30" ry="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2,2"/>`
+            },
+            {
+                id: 'capscrew_5_8',
+                name: 'Capscrew, Hex Head, 5/8″--11 x 3″',
+                category: 'Fasteners & Hardware',
+                desc: 'Catalog Item: Heavy Grade 8 hex head mounting bolt securing adapters against high vibration.',
+                stackX: -40, stackY: 130, width: 65, height: 45,
+                vectorColor: '#3b82f6',
+                vectorDraw: `<rect x="25" y="10" width="15" height="30" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="20" y="5" width="25" height="8" fill="currentColor"/>`
+            },
+            {
+                id: 'capscrew_3_8',
+                name: 'Capscrew, Hex Head, 3/8″--16 x 1-3/4″',
+                category: 'Fasteners & Hardware',
+                desc: 'Catalog Item: Standard hex head hardware for general plumbing mounting ports.',
+                stackX: -130, stackY: -60, width: 55, height: 35,
+                vectorColor: '#3b82f6',
+                vectorDraw: `<rect x="25" y="10" width="10" height="20" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="21" y="6" width="18" height="6" fill="currentColor"/>`
+            },
+            {
+                id: 'stud_5_8',
+                name: 'Stud, 5/8″--18 x 2-1/2″',
+                category: 'Fasteners & Hardware',
+                desc: 'Catalog Item: Dual thread heavy mounting stud holding manifold manifolds onto block decks.',
+                stackX: 40, stackY: 130, width: 55, height: 45,
+                vectorColor: '#3b82f6',
+                vectorDraw: `<rect x="25" y="5" width="12" height="35" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="25" y1="12" x2="37" y2="12"/><line x1="25" y1="28" x2="37" y2="28"/>`
+            },
+            {
+                id: 'stud',
+                name: 'Stud Threaded Bolt',
+                category: 'Fasteners & Hardware',
+                desc: 'Catalog Item: Standard threaded stud insert used across structural housing deck clamps.',
+                stackX: 40, stackY: 10, width: 55, height: 45,
+                vectorColor: '#3b82f6',
+                vectorDraw: `<rect x="25" y="5" width="10" height="35" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="25" y1="18" x2="35" y2="18"/>`
+            },
+            {
+                id: 'nut_jam_5_8',
+                name: 'Nut, Hex, Jam, 5/8″--11',
+                category: 'Fasteners & Hardware',
+                desc: 'Catalog Item: Low-profile jam nut designed to lock primary mounting studs into position.',
+                stackX: -30, stackY: -10, width: 45, height: 45,
+                vectorColor: '#3b82f6',
+                vectorDraw: `<polygon points="25,10 45,10 55,25 45,40 25,40 15,25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="35" cy="25" r="8"/>`
+            },
+            {
+                id: 'nut_thin_5_8',
+                name: 'Nut, Thin Hex, 5/8″--11',
+                category: 'Fasteners & Hardware',
+                desc: 'Catalog Item: Medium profile high-tensile locking nut holding adapter brackets.',
+                stackX: 30, stackY: -10, width: 45, height: 45,
+                vectorColor: '#3b82f6',
+                vectorDraw: `<polygon points="25,12 45,12 55,25 45,38 25,38 15,25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="35" cy="25" r="7"/>`
+            },
+            {
+                id: 'nut_3_8',
+                name: 'Nut, Hex, 3/8″ x 16',
+                category: 'Fasteners & Hardware',
+                desc: 'Catalog Item: Common hex nut thread size for auxiliary bracket attachment joints.',
+                stackX: -130, stackY: -10, width: 40, height: 40,
+                vectorColor: '#3b82f6',
+                vectorDraw: `<polygon points="25,14 45,14 55,25 45,36 25,36 15,25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="35" cy="25" r="5"/>`
+            },
+            {
+                id: 'nut_lock_3_8',
+                name: 'Nut, Lock, 3/8″--24',
+                category: 'Fasteners & Hardware',
+                desc: 'Catalog Item: Fine-threaded locknut featuring nylon locking collars for dynamic gas joints.',
+                stackX: -130, stackY: 20, width: 40, height: 40,
+                vectorColor: '#3b82f6',
+                vectorDraw: `<polygon points="25,14 45,14 55,25 45,36 25,36 15,25" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="35" cy="25" r="4" fill="currentColor"/>`
+            },
+            {
+                id: 'washer_lock_3_8',
+                name: 'Washer, Lock, 3/8″',
+                category: 'Fasteners & Hardware',
+                desc: 'Catalog Item: Split helical spring lock washer preventing capscrew loosening.',
+                stackX: -130, stackY: 50, width: 40, height: 40,
+                vectorColor: '#3b82f6',
+                vectorDraw: `<circle cx="50" cy="50" r="16" fill="none" stroke="currentColor" stroke-width="3"/><line x1="50" y1="31" x2="50" y2="40" stroke-width="2"/>`
+            },
+            {
+                id: 'washer_plain_3_8',
+                name: 'Washer, Plain, 3/8″',
+                category: 'Fasteners & Hardware',
+                desc: 'Catalog Item: Flat steel utility washer spreading localized tightening stress across soft gaskets.',
+                stackX: -130, stackY: 80, width: 40, height: 40,
+                vectorColor: '#3b82f6',
+                vectorDraw: `<circle cx="50" cy="50" r="18" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="50" cy="50" r="8"/>`
             }
-        };
+        ];
 
-        let currentActiveComponent = 'crankshaft';
-        let completedSteps = {
-            crankshaft: false,
-            cylinder_heads: false,
-            turbochargers: false
-        };
+        let workspaceMode = 'sandbox'; // 'sandbox' or 'guided'
+        let selectedPartId = null;
+        let activePartDraggables = {};
 
-        // Drag and Drop relative state
-        let isDragging = false;
-        let dragStartX = 0;
-        let dragStartY = 0;
-        let partPosX = 0;
-        let partPosY = 0;
-        let partRotationAngle = 0; // The active rotation in inspection/fitting
+        // Verify local file assets directory paths
+        function verifyLocalAssets() {
+            let loadedCount = 0;
+            const keys = Object.keys(customAssets);
+            
+            keys.forEach(key => {
+                const img = new Image();
+                img.onload = () => {
+                    activeAssets[key] = true;
+                    loadedCount++;
+                    updateIntegrityUI(loadedCount);
+                    spawnPartOnWorkspace(key);
+                };
+                img.onerror = () => {
+                    activeAssets[key] = false;
+                    updateIntegrityUI(loadedCount);
+                    spawnPartOnWorkspace(key);
+                };
+                img.src = customAssets[key];
+            });
+        }
 
-        // Workspace containers
-        const draggablePart = document.getElementById('draggable-part');
-        const draggableContent = document.getElementById('draggable-content');
-        const ghostTarget = document.getElementById('ghost-target');
-        const assemblyWorkspace = document.getElementById('assembly-workspace');
+        function updateIntegrityUI(loadedCount) {
+            const badge = document.getElementById('integrity-badge');
+            const banner = document.getElementById('assets-status-banner');
+            if (loadedCount > 0) {
+                badge.innerText = `Assets: ${loadedCount}/20 PNGs Active`;
+                badge.className = "font-mono text-[10px] text-emerald-400 font-bold";
+                banner.innerHTML = `<span class="text-emerald-400 font-bold"><i class="fa-solid fa-folder-open"></i> Local directory mapped (${loadedCount} files resolved)</span>`;
+            } else {
+                badge.innerText = `Blueprint Vectors Active`;
+                badge.className = "font-mono text-[10px] text-amber-500 font-semibold";
+                banner.innerHTML = `<span class="text-amber-500"><i class="fa-solid fa-triangle-exclamation"></i> Using high-fidelity vector wireframe library</span>`;
+            }
+        }
 
-        // Web Audio Context Synthesizer for high fidelity mechanical feedback
-        const playMechanicalAudio = (type) => {
-            try {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (!AudioCtx) return;
-                const ctx = new AudioCtx();
+        // Spawn parts dynamically inside sandbox blueprint canvas space
+        function spawnPartOnWorkspace(partId) {
+            const pData = parts.find(p => p.id === partId);
+            if (!pData) return;
+
+            const wrapper = document.getElementById('sandbox-elements-wrapper');
+            if (document.getElementById(`node-${partId}`)) return;
+
+            const node = document.createElement('div');
+            node.id = `node-${partId}`;
+            node.className = "absolute part-node bg-slate-950/40 rounded-lg cursor-grab active:cursor-grabbing border border-slate-800 flex items-center justify-center p-1 z-10 touch-none";
+            node.style.width = `${pData.width}px`;
+            node.style.height = `${pData.height}px`;
+
+            // Position parts in structured side grids so the board is clean initially
+            const pIndex = parts.indexOf(pData);
+            const col = pIndex % 5;
+            const row = Math.floor(pIndex / 5);
+            
+            const startX = (col * 85) - 170;
+            const startY = (row * 80) + 80;
+
+            node.style.transform = `translate(${startX}px, ${startY}px) rotate(0deg)`;
+
+            // Render PNG or high quality visual fallbacks
+            if (activeAssets[partId]) {
+                node.innerHTML = `<img src="${customAssets[partId]}" class="w-full h-full object-contain pointer-events-none" />`;
+            } else {
+                node.innerHTML = `
+                    <svg class="w-full h-full p-1" viewBox="0 0 100 100" fill="none" stroke="${pData.vectorColor}" stroke-width="1.8">
+                        ${pData.vectorDraw}
+                    </svg>
+                `;
+            }
+
+            wrapper.appendChild(node);
+
+            // Populate toolbox cards
+            addToolboxCard(pData);
+
+            // GSAP Draggable trigger mappings
+            setupGSAPDraggable(partId, node);
+        }
+
+        // Dynamic category filler
+        function addToolboxCard(pData) {
+            const deck = document.getElementById('toolbox-deck');
+            
+            // Check if category container exists
+            let catContainerId = `cat-${pData.category.replace(/[^a-zA-Z0-9]/g, '-')}`;
+            let catContainer = document.getElementById(catContainerId);
+            
+            if (!catContainer) {
+                catContainer = document.createElement('div');
+                catContainer.id = catContainerId;
+                catContainer.className = "space-y-1.5";
                 
-                if (type === 'snap') {
-                    // Deep heavy metal clunk
-                    const osc = ctx.createOscillator();
-                    const gain = ctx.createGain();
-                    osc.connect(gain);
-                    gain.connect(ctx.destination);
-                    osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(280, ctx.currentTime);
-                    osc.frequency.exponentialRampToValueAtTime(60, ctx.currentTime + 0.2);
-                    gain.gain.setValueAtTime(0.6, ctx.currentTime);
-                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
-                    
-                    osc.start();
-                    osc.stop(ctx.currentTime + 0.25);
-
-                    // High pitch metal snap click overlay
-                    const osc2 = ctx.createOscillator();
-                    const gain2 = ctx.createGain();
-                    osc2.connect(gain2);
-                    gain2.connect(ctx.destination);
-                    osc2.type = 'sine';
-                    osc2.frequency.setValueAtTime(1200, ctx.currentTime);
-                    gain2.gain.setValueAtTime(0.4, ctx.currentTime);
-                    gain2.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.05);
-                    osc2.start();
-                    osc2.stop(ctx.currentTime + 0.05);
-
-                } else if (type === 'ratchet') {
-                    // Small spring ratchet click
-                    const osc = ctx.createOscillator();
-                    const gain = ctx.createGain();
-                    osc.connect(gain);
-                    gain.connect(ctx.destination);
-                    osc.type = 'sawtooth';
-                    osc.frequency.setValueAtTime(800, ctx.currentTime);
-                    gain.gain.setValueAtTime(0.2, ctx.currentTime);
-                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.04);
-                    osc.start();
-                    osc.stop(ctx.currentTime + 0.04);
-                }
-            } catch(e) {
-                console.log("Audio not allowed yet by user interaction", e);
+                const catHeader = document.createElement('h3');
+                catHeader.className = "text-[10px] text-slate-500 uppercase font-mono tracking-wider font-bold mb-1";
+                catHeader.innerText = pData.category;
+                catContainer.appendChild(catHeader);
+                
+                deck.appendChild(catContainer);
             }
-        };
 
-        // Initialize component data
-        const selectComponent = (partId) => {
-            if (partId !== 'crankshaft' && !completedSteps.crankshaft && partId === 'cylinder_heads') return;
-            if (partId === 'turbochargers' && (!completedSteps.crankshaft || !completedSteps.cylinder_heads)) return;
+            const card = document.createElement('button');
+            card.id = `card-${pData.id}`;
+            card.onclick = () => selectPart(pData.id);
+            card.className = "w-full text-left p-2 rounded border bg-slate-950 border-slate-850 hover:border-slate-750 text-slate-400 hover:text-white transition flex items-center justify-between group text-xs";
+            card.innerHTML = `
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="h-2 w-2 rounded-full" style="background-color: ${pData.vectorColor}"></span>
+                    <span class="font-semibold text-slate-300 truncate">${pData.name}</span>
+                </div>
+                <i class="fa-solid fa-crosshairs text-[9px] opacity-0 group-hover:opacity-100 transition text-amber-500"></i>
+            `;
+            catContainer.appendChild(card);
+        }
 
-            currentActiveComponent = partId;
-            partRotationAngle = 0; // Reset angle
-            document.getElementById('inspector-rotate-slider').value = 0;
-            document.getElementById('inspection-angle').innerText = "ANGLE: 0°";
-
-            // Update specs list
-            const pData = recipe[partId];
-            document.getElementById('spec-part-no').innerText = pData.partNo;
-            document.getElementById('spec-section').innerText = pData.group + " / Section " + pData.section;
-            document.getElementById('spec-mount').innerText = pData.specRef;
-            document.getElementById('spec-description').innerText = pData.desc;
-
-            // Highlight active inventory card
-            ['crankshaft', 'cylinder_heads', 'turbochargers'].forEach(p => {
-                const card = document.getElementById(`card-${p}`);
-                if (p === partId) {
-                    card.classList.add('border-amber-500/40', 'bg-slate-850');
-                    card.classList.remove('border-slate-850', 'bg-slate-950');
-                } else {
-                    card.classList.remove('border-amber-500/40', 'bg-slate-850');
-                    if (completedSteps[p]) {
-                        card.classList.add('border-emerald-500/30', 'bg-slate-900/60');
-                    } else {
-                        card.classList.add('border-slate-850', 'bg-slate-950');
+        // GSAP Draggable Configuration
+        function setupGSAPDraggable(partId, element) {
+            Draggable.create(element, {
+                type: "x,y",
+                bounds: "#blueprint-canvas",
+                onPress: function() {
+                    selectPart(partId);
+                    gsap.to(element, { scale: 1.05, zIndex: 20, duration: 0.1 });
+                },
+                onRelease: function() {
+                    gsap.to(element, { scale: 1, duration: 0.1 });
+                    if (workspaceMode === 'guided') {
+                        checkGuidedSnap(partId, this.x, this.y);
                     }
                 }
             });
 
-            // Set up Inspector graphics
-            const inspectorSvg = document.getElementById('inspector-svg');
-            if (customAssets[partId]) {
-                // Image uploaded
-                inspectorSvg.innerHTML = `<image href="${customAssets[partId]}" x="0" y="0" height="100%" width="100%" />`;
-            } else {
-                inspectorSvg.innerHTML = pData.vectorDraw;
+            activePartDraggables[partId] = {
+                target: element,
+                draggable: Draggable.get(element),
+                rotation: 0,
+                scale: 1
+            };
+        }
+
+        // Highlight selected parts
+        function selectPart(partId) {
+            selectedPartId = partId;
+            const pData = parts.find(p => p.id === partId);
+            if (!pData) return;
+
+            // Highlight node outline
+            document.querySelectorAll('.part-node').forEach(el => el.classList.remove('active-part'));
+            const node = document.getElementById(`node-${partId}`);
+            if (node) node.classList.add('active-part');
+
+            // Highlight toolbox cards
+            document.querySelectorAll('#toolbox-deck button').forEach(el => {
+                el.classList.remove('border-amber-500/40', 'bg-slate-900', 'text-white');
+                el.classList.add('border-slate-850', 'bg-slate-950');
+            });
+            const card = document.getElementById(`card-${partId}`);
+            if (card) {
+                card.classList.remove('border-slate-850', 'bg-slate-950');
+                card.classList.add('border-amber-500/40', 'bg-slate-900', 'text-white');
             }
 
-            // Set up dragging part graphics
-            const dragSvg = document.getElementById('draggable-svg');
-            if (customAssets[partId]) {
-                dragSvg.innerHTML = `<image href="${customAssets[partId]}" x="0" y="0" height="100%" width="100%" />`;
-            } else {
-                dragSvg.innerHTML = pData.vectorDraw;
-            }
+            // Populate Inspector Hud
+            document.getElementById('inspector-empty-state').classList.add('hidden');
+            const hud = document.getElementById('inspector-active-panel');
+            hud.classList.remove('hidden');
 
-            // Align targets
-            updateBlueprintTargets(partId);
-            resetDraggablePosition();
-        };
+            document.getElementById('inspect-title').innerText = pData.name;
+            document.getElementById('inspect-category').innerText = pData.category;
+            document.getElementById('inspect-desc').innerText = pData.desc;
+            document.getElementById('inspect-badge').style.backgroundColor = pData.vectorColor;
 
-        const updateBlueprintTargets = (partId) => {
-            const pData = recipe[partId];
-            const workspaceRect = assemblyWorkspace.getBoundingClientRect();
-            
-            // Adjust ghost position over workspace based on configuration
-            let targetLeft = (workspaceRect.width / 2) + pData.targetX;
-            let targetTop = (workspaceRect.height / 2) + pData.targetY;
+            const state = activePartDraggables[partId];
+            document.getElementById('inspect-angle-slider').value = state.rotation;
+            document.getElementById('inspect-angle-txt').innerText = `${state.rotation}°`;
+            document.getElementById('inspect-scale-slider').value = Math.round(state.scale * 100);
+            document.getElementById('inspect-scale-txt').innerText = `${Math.round(state.scale * 100)}%`;
+        }
 
-            ghostTarget.style.left = `${targetLeft - (ghostTarget.offsetWidth / 2)}px`;
-            ghostTarget.style.top = `${targetTop - (ghostTarget.offsetHeight / 2)}px`;
-            document.getElementById('target-label').innerText = `Assemble ${pData.name}`;
-        };
-
-        const resetDraggablePosition = () => {
-            // Put draggable element back on bottom tray area inside workspace
-            const workspaceRect = assemblyWorkspace.getBoundingClientRect();
-            partPosX = (workspaceRect.width / 2) - (draggablePart.offsetWidth / 2);
-            partPosY = (workspaceRect.height - 120);
-
-            gsap.to(draggablePart, {
-                left: partPosX,
-                top: partPosY,
-                rotation: partRotationAngle,
-                scale: 1,
-                opacity: 1,
-                duration: 0.4,
-                ease: 'power2.out'
+        // Search Filter for parts toolbox
+        function filterPartsList() {
+            const query = document.getElementById('search-parts').value.toLowerCase();
+            parts.forEach(p => {
+                const card = document.getElementById(`card-${p.id}`);
+                if (card) {
+                    if (p.name.toLowerCase().includes(query) || p.category.toLowerCase().includes(query)) {
+                        card.style.display = "flex";
+                    } else {
+                        card.style.display = "none";
+                    }
+                }
             });
 
-            draggableContent.style.transform = `rotate(${partRotationAngle}deg)`;
-        };
+            // Hide empty category headers
+            document.querySelectorAll('#toolbox-deck > div').forEach(catDiv => {
+                const visibleButtons = catDiv.querySelectorAll('button[style*="display: flex"], button:not([style*="display: none"])');
+                if (visibleButtons.length === 0) {
+                    catDiv.style.display = "none";
+                } else {
+                    catDiv.style.display = "block";
+                }
+            });
+        }
 
-        // 360° Rotatable Drag Mechanics on Inspector Viewport
-        let isRotating = false;
-        let rotateStartX = 0;
-        const inspectorViewport = document.getElementById('inspector-asset-container');
-
-        document.getElementById('inspector-rotate-slider').addEventListener('input', (e) => {
+        // Active Inspector Slider Adjustments
+        document.getElementById('inspect-angle-slider').addEventListener('input', (e) => {
+            if (!selectedPartId) return;
             const angle = parseInt(e.target.value);
-            updateInspectionRotation(angle);
+            rotateActivePart(selectedPartId, angle);
         });
 
-        // Mouse Drag on viewport rotational inspection
-        inspectorViewport.parentNode.addEventListener('mousedown', (e) => {
-            isRotating = true;
-            rotateStartX = e.clientX;
+        document.getElementById('inspect-scale-slider').addEventListener('input', (e) => {
+            if (!selectedPartId) return;
+            const scalePct = parseInt(e.target.value);
+            scaleActivePart(selectedPartId, scalePct / 100);
         });
 
-        window.addEventListener('mouseup', () => {
-            isRotating = false;
-        });
+        function rotateActivePart(partId, angle) {
+            const state = activePartDraggables[partId];
+            if (!state) return;
 
-        window.addEventListener('mousemove', (e) => {
-            if (!isRotating) return;
-            const deltaX = e.clientX - rotateStartX;
-            if (Math.abs(deltaX) > 4) {
-                let speedMultiplier = 1.2;
-                let angleOffset = Math.round(deltaX * speedMultiplier);
-                let currentAngle = (partRotationAngle + angleOffset + 360) % 360;
-                
-                updateInspectionRotation(currentAngle);
-                rotateStartX = e.clientX;
-            }
-        });
+            state.rotation = angle;
+            document.getElementById('inspect-angle-txt').innerText = `${angle}°`;
+            gsap.set(state.target, { rotation: angle });
 
-        // Touch support for rotation
-        inspectorViewport.parentNode.addEventListener('touchstart', (e) => {
-            isRotating = true;
-            rotateStartX = e.touches[0].clientX;
-        });
-
-        window.addEventListener('touchend', () => {
-            isRotating = false;
-        });
-
-        window.addEventListener('touchmove', (e) => {
-            if (!isRotating) return;
-            const deltaX = e.touches[0].clientX - rotateStartX;
-            if (Math.abs(deltaX) > 4) {
-                let currentAngle = (partRotationAngle + Math.round(deltaX * 1.2) + 360) % 360;
-                updateInspectionRotation(currentAngle);
-                rotateStartX = e.touches[0].clientX;
-            }
-        });
-
-        const updateInspectionRotation = (angle) => {
-            partRotationAngle = angle;
-            document.getElementById('inspector-rotate-slider').value = angle;
-            document.getElementById('inspection-angle').innerText = `ANGLE: ${angle}°`;
-            inspectorViewport.style.transform = `rotate(${angle}deg)`;
-            
-            // Sync active dragging element rotation
-            draggableContent.style.transform = `rotate(${angle}deg)`;
-
-            // Interactive Educational callouts depending on parts rotation
-            triggerEducationalAngleCallout(currentActiveComponent, angle);
-        };
-
-        const triggerEducationalAngleCallout = (part, angle) => {
-            const hint = document.getElementById('instruction-hint');
-            if (part === 'crankshaft') {
-                if (angle >= 80 && angle <= 110) {
-                    hint.innerHTML = `<span class="text-amber-400 font-bold"><i class="fa-solid fa-graduation-cap"></i> Dynamic Spec:</span> Inspecting structural counterweights (Group 11 item 2) designed to offset engine vibration.`;
-                } else if (angle >= 260 && angle <= 290) {
-                    hint.innerHTML = `<span class="text-amber-400 font-bold"><i class="fa-solid fa-graduation-cap"></i> Oil Flow:</span> Main journals feature chamfered supply ports feeding lubricants from oil cooler lines.`;
-                } else {
-                    hint.innerHTML = `<i class="fa-solid fa-circle-info text-blue-400"></i> Crankshaft rotated to ${angle}°. Position correctly and drag over target to snap fit.`;
-                }
-            } else if (part === 'cylinder_heads') {
-                if (angle >= 160 && angle <= 200) {
-                    hint.innerHTML = `<span class="text-amber-400 font-bold"><i class="fa-solid fa-graduation-cap"></i> Valves Angle:</span> Inspecting deep intake cavities angled precisely at 30° to match model GSI combustion decks.`;
-                } else {
-                    hint.innerHTML = `<i class="fa-solid fa-circle-info text-blue-400"></i> Cylinder heads rotated to ${angle}°. Drag directly over the left and right V-banks.`;
-                }
-            }
-        };
-
-        // DRAG AND DROP ASSEMBLY MECHANICS
-        draggablePart.addEventListener('mousedown', dragStart);
-        draggablePart.addEventListener('touchstart', dragStart, { passive: false });
-
-        function dragStart(e) {
-            e.preventDefault();
-            if (completedSteps[currentActiveComponent]) return;
-
-            isDragging = true;
-            let clientX = e.type === 'touchstart' ? e.touches[0].clientX : e.clientX;
-            let clientY = e.type === 'touchstart' ? e.touches[0].clientY : e.clientY;
-
-            const rect = draggablePart.getBoundingClientRect();
-            dragStartX = clientX - rect.left;
-            dragStartY = clientY - rect.top;
-
-            window.addEventListener('mousemove', dragMove);
-            window.addEventListener('mouseup', dragEnd);
-            window.addEventListener('touchmove', dragMove, { passive: false });
-            window.addEventListener('touchend', dragEnd);
-
-            draggablePart.style.cursor = 'grabbing';
+            if (angle % 30 === 0) playAudioTick();
         }
 
-        function dragMove(e) {
-            if (!isDragging) return;
-            e.preventDefault();
+        function scaleActivePart(partId, scaleFactor) {
+            const state = activePartDraggables[partId];
+            if (!state) return;
 
-            let clientX = e.type === 'touchmove' ? e.touches[0].clientX : e.clientX;
-            let clientY = e.type === 'touchmove' ? e.touches[0].clientY : e.clientY;
-
-            const workspaceRect = assemblyWorkspace.getBoundingClientRect();
-            
-            // Calculate coordinates within the workspace grid
-            let x = clientX - workspaceRect.left - dragStartX;
-            let y = clientY - workspaceRect.top - dragStartY;
-
-            // Constrain within grid workspace boundaries
-            x = Math.max(0, Math.min(x, workspaceRect.width - draggablePart.offsetWidth));
-            y = Math.max(0, Math.min(y, workspaceRect.height - draggablePart.offsetHeight));
-
-            partPosX = x;
-            partPosY = y;
-
-            draggablePart.style.left = `${x}px`;
-            draggablePart.style.top = `${y}px`;
-
-            // Live Check for alignment threshold as the user drags
-            checkAlignmentZone(x, y);
+            state.scale = scaleFactor;
+            document.getElementById('inspect-scale-txt').innerText = `${Math.round(scaleFactor * 100)}%`;
+            gsap.set(state.target, { scale: scaleFactor });
         }
 
-        const getTargetOffsetBounds = () => {
-            const workspaceRect = assemblyWorkspace.getBoundingClientRect();
-            const pData = recipe[currentActiveComponent];
-            
-            let targetX = (workspaceRect.width / 2) + pData.targetX - (draggablePart.offsetWidth / 2);
-            let targetY = (workspaceRect.height / 2) + pData.targetY - (draggablePart.offsetHeight / 2);
+        function setWorkspaceMode(mode) {
+            workspaceMode = mode;
+            const btnSandbox = document.getElementById('mode-sandbox');
+            const btnGuided = document.getElementById('mode-guided');
+            const guideLayer = document.getElementById('blueprint-guide-layer');
 
-            return { x: targetX, y: targetY };
-        };
-
-        function checkAlignmentZone(currentX, currentY) {
-            const targets = getTargetOffsetBounds();
-            const dist = Math.hypot(currentX - targets.x, currentY - targets.y);
-
-            if (dist < 40) {
-                // Glow target blue/green to signify proximity
-                ghostTarget.classList.remove('border-blue-500/40', 'bg-blue-500/5');
-                ghostTarget.classList.add('border-emerald-500', 'bg-emerald-500/10');
+            if (mode === 'sandbox') {
+                btnSandbox.className = "px-3 py-1.5 rounded-md font-semibold bg-amber-500 text-slate-950 transition";
+                btnGuided.className = "px-3 py-1.5 rounded-md font-semibold text-slate-400 hover:text-white transition";
+                guideLayer.classList.add('opacity-10');
+                guideLayer.classList.remove('opacity-30');
+                document.getElementById('status-text').innerText = "Sandbox Playground: Arrange components freely";
+                logEvent("Sandbox mode engaged. Arrange 20 custom adapter/fastener components freely.");
             } else {
-                ghostTarget.classList.remove('border-emerald-500', 'bg-emerald-500/10');
-                ghostTarget.classList.add('border-blue-500/40', 'bg-blue-500/5');
+                btnGuided.className = "px-3 py-1.5 rounded-md font-semibold bg-amber-500 text-slate-950 transition";
+                btnSandbox.className = "px-3 py-1.5 rounded-md font-semibold text-slate-400 hover:text-white transition";
+                guideLayer.classList.remove('opacity-10');
+                guideLayer.classList.add('opacity-30');
+                document.getElementById('status-text').innerText = "Snap Guide Mode: Reconstruct the structural stack assembly";
+                logEvent("Guided mode engaged. Drag custom adapters, flanges, and gaskets near centerline axis to snap.");
             }
         }
 
-        function dragEnd() {
-            if (!isDragging) return;
-            isDragging = false;
+        // Align coordinates and snapping thresholds
+        function checkGuidedSnap(partId, currentX, currentY) {
+            const pData = parts.find(p => p.id === partId);
+            if (!pData) return;
 
-            window.removeEventListener('mousemove', dragMove);
-            window.removeEventListener('mouseup', dragEnd);
-            window.removeEventListener('touchmove', dragMove);
-            window.removeEventListener('touchend', dragEnd);
+            const diffX = Math.abs(currentX - pData.stackX);
+            const diffY = Math.abs(currentY - pData.stackY);
 
-            draggablePart.style.cursor = 'grab';
+            // Snap tolerance
+            if (diffX < 35 && diffY < 35) {
+                playMechanicalClunk();
+                triggerExplosion(pData.stackX, pData.stackY);
 
-            // Validate Snap
-            const targets = getTargetOffsetBounds();
-            const dist = Math.hypot(partPosX - targets.x, partPosY - targets.y);
-
-            // Educational validation: must be within distance threshold
-            if (dist < 40) {
-                initiateComponentLocking();
-            } else {
-                // Fly back with ease bounce
-                resetDraggablePosition();
+                const state = activePartDraggables[partId];
+                gsap.to(state.target, {
+                    x: pData.stackX,
+                    y: pData.stackY,
+                    rotation: 0,
+                    duration: 0.3,
+                    ease: "back.out(1.2)",
+                    onComplete: () => {
+                        state.rotation = 0;
+                        document.getElementById('inspect-angle-txt').innerText = "0°";
+                        document.getElementById('inspect-angle-slider').value = 0;
+                        logEvent(`Catalog part <span class="text-emerald-400 font-bold">${pData.name}</span> locked in stack alignment.`);
+                    }
+                });
             }
         }
 
-        // Trigger snap locking to open torque specs panel
-        function initiateComponentLocking() {
-            // Pre-align dragging component cleanly on target position
-            const targets = getTargetOffsetBounds();
-            
-            gsap.to(draggablePart, {
-                left: targets.x,
-                top: targets.y,
-                duration: 0.25,
-                ease: 'power2.out',
-                onComplete: () => {
-                    // Turn on Torque spec modal overlay
-                    openTorquePanel();
+        function autoSnapAll() {
+            playMechanicalClunk();
+            parts.forEach(p => {
+                const state = activePartDraggables[p.id];
+                if (state) {
+                    gsap.to(state.target, {
+                        x: p.stackX,
+                        y: p.stackY,
+                        rotation: 0,
+                        scale: 1,
+                        duration: 0.7,
+                        ease: "power3.out"
+                    });
+                    state.rotation = 0;
+                    state.scale = 1;
                 }
             });
+            logEvent("All 20 parts auto-aligned into a clear exploded assembly layout.");
         }
 
-        const openTorquePanel = () => {
-            const pData = recipe[currentActiveComponent];
-            document.getElementById('torque-part-name').innerText = pData.name;
-            document.getElementById('torque-spec-reference').innerText = `Catalog Spec: ${pData.torqueTarget} N·m (${pData.specRef})`;
-            
-            // Setup slider ranges
-            const slider = document.getElementById('torque-slider');
-            slider.max = pData.torqueTarget;
-            slider.value = 0;
-            document.getElementById('torque-numerical-display').innerText = "0 N·m";
-            document.getElementById('torque-numerical-display').className = "font-mono text-2xl font-extrabold text-amber-500";
-            
-            const torqueConfirmBtn = document.getElementById('torque-btn-confirm');
-            torqueConfirmBtn.disabled = true;
-            torqueConfirmBtn.classList.add('opacity-50', 'cursor-not-allowed');
-
-            document.getElementById('torque-overlay').classList.remove('hidden');
-        };
-
-        // Interactive wrench click simulation on tensioner slider
-        document.getElementById('torque-slider').addEventListener('input', (e) => {
-            const value = parseInt(e.target.value);
-            const targetVal = recipe[currentActiveComponent].torqueTarget;
-            const display = document.getElementById('torque-numerical-display');
-            
-            display.innerText = `${value} N·m`;
-            
-            // Play procedural ratcheting clicking sound effect
-            if (value % 20 === 0) {
-                playMechanicalAudio('ratchet');
-            }
-
-            const confirmBtn = document.getElementById('torque-btn-confirm');
-            if (value >= targetVal) {
-                display.className = "font-mono text-2xl font-extrabold text-emerald-400 animate-pulse";
-                confirmBtn.disabled = false;
-                confirmBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-            } else {
-                display.className = "font-mono text-2xl font-extrabold text-amber-500";
-                confirmBtn.disabled = true;
-                confirmBtn.classList.add('opacity-50', 'cursor-not-allowed');
-            }
-        });
-
-        const applyTorqueForce = () => {
-            playMechanicalAudio('snap');
-            document.getElementById('torque-overlay').classList.add('hidden');
-            
-            const partId = currentActiveComponent;
-            completedSteps[partId] = true;
-
-            // Make snapped static part visible on engine layer
-            document.getElementById(`snapped-${partId}`).classList.remove('hidden');
-            
-            // Hide floating active dragging piece
-            draggablePart.style.opacity = 0;
-
-            // Trigger success explosion particle on assembly canvas
-            triggerSuccessExplosion();
-
-            // Populate event logging history logs
-            logAssemblyEvent(partId);
-
-            // Shift up workflow checks
-            progressWorkflowSteps();
-        };
-
-        const autoAssembleCurrentStep = () => {
-            if (completedSteps[currentActiveComponent]) return;
-            const targets = getTargetOffsetBounds();
-            
-            gsap.to(draggablePart, {
-                left: targets.x,
-                top: targets.y,
-                duration: 0.5,
-                ease: 'back.out(1.2)',
-                onComplete: () => {
-                    openTorquePanel();
+        function resetSandboxWorkspace() {
+            parts.forEach(p => {
+                const state = activePartDraggables[p.id];
+                if (state) {
+                    const randX = Math.random() * 260 - 130;
+                    const randY = Math.random() * 100 + 80;
+                    gsap.to(state.target, {
+                        x: randX,
+                        y: randY,
+                        rotation: Math.random() * 180 - 90,
+                        duration: 0.5,
+                        ease: "power2.out"
+                    });
                 }
             });
-        };
+            logEvent("All 20 adapters, gaskets, and nuts scattered. Ready for practice.");
+        }
 
-        const progressWorkflowSteps = () => {
-            let nextStep = null;
-            let percentage = 0;
-
-            if (completedSteps.crankshaft && !completedSteps.cylinder_heads) {
-                nextStep = 'cylinder_heads';
-                percentage = 33;
-                
-                // Unlock cylinder heads card
-                enableStepCard('cylinder_heads');
-                document.getElementById('step-count').innerText = "Step 2 of 3";
-                document.getElementById('mount-status-text').innerText = "Align Cylinder Block Cover Layouts";
-                document.getElementById('mount-status-dot').className = "h-2 w-2 rounded-full bg-blue-500";
-            } else if (completedSteps.crankshaft && completedSteps.cylinder_heads && !completedSteps.turbochargers) {
-                nextStep = 'turbochargers';
-                percentage = 66;
-
-                // Unlock turbo card
-                enableStepCard('turbochargers');
-                document.getElementById('step-count').innerText = "Step 3 of 3";
-                document.getElementById('mount-status-text').innerText = "Mount High-Pressure Dual Exhaust Turbo System";
-            } else if (completedSteps.crankshaft && completedSteps.cylinder_heads && completedSteps.turbochargers) {
-                percentage = 100;
-                document.getElementById('step-count').innerText = "Training Completed";
-                document.getElementById('mount-status-text').innerText = "Waukesha VHP P9390 Assembly Complete";
-                document.getElementById('mount-status-dot').className = "h-2 w-2 rounded-full bg-emerald-500";
-                
-                // Open visual completed panel overlay
-                setTimeout(() => {
-                    document.getElementById('success-screen').classList.remove('hidden');
-                }, 800);
-            }
-
-            // Update progress headers
-            document.getElementById('header-progress').innerText = `${percentage}% Complete`;
-
-            if (nextStep) {
-                selectComponent(nextStep);
-            }
-        };
-
-        const enableStepCard = (cardId) => {
-            const card = document.getElementById(`card-${cardId}`);
-            card.disabled = false;
-            card.classList.remove('opacity-60', 'cursor-not-allowed', 'bg-slate-950');
-            card.classList.add('bg-slate-900', 'text-slate-100');
+        function logEvent(msg) {
+            const log = document.getElementById('workshop-log');
+            const dateStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             
-            const badge = document.getElementById(`badge-${cardId}`);
-            badge.innerHTML = `<i class="fa-solid fa-circle-dot animate-pulse text-amber-500"></i>`;
-        };
+            const row = document.createElement('div');
+            row.className = "bg-slate-950/60 p-2 rounded border border-slate-850";
+            row.innerHTML = `<span class="text-[9px] text-slate-500 block">${dateStr}</span>${msg}`;
+            
+            log.appendChild(row);
+            log.scrollTop = log.scrollHeight;
+        }
 
-        const logAssemblyEvent = (partId) => {
-            const pData = recipe[partId];
-            const logBox = document.getElementById('workshop-log');
-            
-            const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            
-            const itemLog = document.createElement('div');
-            itemLog.className = "bg-slate-950/60 p-2.5 rounded border border-emerald-500/20";
-            itemLog.innerHTML = `
-                <span class="text-emerald-500 text-[9px] block font-mono">${timestamp} • SPECIFICATION PASSED</span>
-                <span class="text-white font-bold">${pData.name}</span> snapped to engine mounting studs. Locked at <span class="text-emerald-400 font-bold">${pData.torqueTarget} N·m</span>.
-            `;
-            
-            logBox.appendChild(itemLog);
-            logBox.scrollTop = logBox.scrollHeight;
-        };
+        // METALLIC AUDIO FX
+        function playAudioTick() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1000, ctx.currentTime);
+                gain.gain.setValueAtTime(0.06, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.02);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.02);
+            } catch(e) {}
+        }
 
-        // Canvas particle engine to trigger celebratory sparks on successful snaps
+        function playMechanicalClunk() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(180, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(45, ctx.currentTime + 0.25);
+                gain.gain.setValueAtTime(0.4, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.27);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.27);
+            } catch(e) {}
+        }
+
+        // CELEBRATION EXPLODING SPARKS
         const canvas = document.getElementById('particle-canvas');
         const ctx = canvas.getContext('2d');
         let particles = [];
@@ -1103,12 +851,12 @@
             constructor(x, y) {
                 this.x = x;
                 this.y = y;
-                this.size = Math.random() * 3 + 1.5;
-                this.speedX = (Math.random() - 0.5) * 8;
-                this.speedY = (Math.random() - 0.5) * 8;
-                this.color = Math.random() > 0.4 ? '#10b981' : '#f59e0b';
+                this.size = Math.random() * 2 + 1;
+                this.speedX = (Math.random() - 0.5) * 5;
+                this.speedY = (Math.random() - 0.5) * 5;
+                this.color = Math.random() > 0.4 ? '#f59e0b' : '#3b82f6';
                 this.alpha = 1.0;
-                this.decay = Math.random() * 0.02 + 0.015;
+                this.decay = Math.random() * 0.04 + 0.02;
             }
             update() {
                 this.x += this.speedX;
@@ -1126,15 +874,15 @@
             }
         }
 
-        const triggerSuccessExplosion = () => {
-            const targets = getTargetOffsetBounds();
-            const posX = targets.x + (draggablePart.offsetWidth / 2);
-            const posY = targets.y + (draggablePart.offsetHeight / 2);
-            
-            for (let i = 0; i < 40; i++) {
+        function triggerExplosion(relX, relY) {
+            const rect = canvas.getBoundingClientRect();
+            const posX = (rect.width / 2) + relX;
+            const posY = (rect.height / 2) + relY;
+
+            for (let i = 0; i < 20; i++) {
                 particles.push(new Spark(posX, posY));
             }
-        };
+        }
 
         function animateParticles() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1147,70 +895,9 @@
         }
         requestAnimationFrame(animateParticles);
 
-        // Photopea Loader integration helper (Local upload converts PNG to Object URLs)
-        const loadCustomAsset = (event, partId) => {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const url = URL.createObjectURL(file);
-            customAssets[partId] = url;
-
-            // Highlight in Loader GUI
-            const statusLabel = document.getElementById(`label-status-${partId}`);
-            statusLabel.innerText = "Custom PNG Loaded";
-            statusLabel.className = "text-[10px] text-emerald-400 font-mono font-bold";
-
-            // Trigger reset of display so local image renders
-            selectComponent(currentActiveComponent);
-        };
-
-        const toggleAssetModal = () => {
-            const modal = document.getElementById('asset-modal');
-            modal.classList.toggle('hidden');
-        };
-
-        const toggleSuccessModal = () => {
-            const sc = document.getElementById('success-screen');
-            sc.classList.toggle('hidden');
-        };
-
-        const restartWorkshop = () => {
-            completedSteps = {
-                crankshaft: false,
-                cylinder_heads: false,
-                turbochargers: false
-            };
-
-            // Reset visibilities
-            document.getElementById('snapped-crankshaft').classList.add('hidden');
-            document.getElementById('snapped-cylinder_heads').classList.add('hidden');
-            document.getElementById('snapped-turbochargers').classList.add('hidden');
-            document.getElementById('success-screen').classList.add('hidden');
-
-            // Lock Step Cards back up
-            resetStepCard('cylinder_heads');
-            resetStepCard('turbochargers');
-
-            document.getElementById('step-count').innerText = "Step 1 of 3";
-            document.getElementById('header-progress').innerText = "0% Complete";
-            document.getElementById('mount-status-text').innerText = "Positioning Base Assembly";
-
-            selectComponent('crankshaft');
-        };
-
-        const resetStepCard = (cardId) => {
-            const card = document.getElementById(`card-${cardId}`);
-            card.disabled = true;
-            card.className = "w-full text-left p-3 rounded-lg border bg-slate-950 border-slate-850 text-slate-500 opacity-60 cursor-not-allowed transition-all flex items-center gap-3 relative group";
-            
-            const badge = document.getElementById(`badge-${cardId}`);
-            badge.innerHTML = `<i class="fa-solid fa-lock"></i>`;
-        };
-
-        // Initialize application on page render
+        // Window load scanner
         window.onload = function() {
-            // Position component initial settings
-            selectComponent('crankshaft');
+            verifyLocalAssets();
         };
     </script>
 </body>
